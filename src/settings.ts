@@ -4,13 +4,11 @@ import type CrossVaultPlugin from './main';
 export interface CrossVaultSettings {
 	excludedVaults: string[];
 	searchContent: boolean;
-	openAfterCreate: boolean;
 }
 
 export const DEFAULT_SETTINGS: CrossVaultSettings = {
 	excludedVaults: [],
 	searchContent: true,
-	openAfterCreate: true,
 };
 
 const VAULT_KEY = 'vault:';
@@ -23,7 +21,6 @@ export class CrossVaultSettingTab extends PluginSettingTab {
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Search note contents', desc: 'When off, only titles, aliases and paths are searched.', control: { type: 'toggle', key: 'searchContent' } },
-			{ name: 'Open notes after creating them', desc: 'Switches to the other vault.', control: { type: 'toggle', key: 'openAfterCreate' } },
 			{
 				type: 'group',
 				heading: 'Vaults to include',
@@ -48,7 +45,7 @@ export class CrossVaultSettingTab extends PluginSettingTab {
 			const id = key.slice(VAULT_KEY.length);
 			settings.excludedVaults = settings.excludedVaults.filter((other) => other !== id);
 			if (!value) settings.excludedVaults.push(id);
-		} else if (key === 'searchContent' || key === 'openAfterCreate') {
+		} else if (key === 'searchContent') {
 			settings[key] = value === true;
 		}
 		await this.plugin.saveData(settings);

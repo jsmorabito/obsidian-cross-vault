@@ -101,6 +101,19 @@ export class CreateModal extends Modal {
 		}
 	}
 
+	/** Says where the note went and offers to open it; creating never switches vaults by itself. */
+	private announce(vault: VaultInfo, path: string, warnings: string[]): void {
+		const message = createFragment((fragment) => {
+			fragment.createDiv({ text: `Created ${path} in ${vault.name}` });
+			for (const warning of warnings) fragment.createDiv({ text: warning });
+			fragment.createEl('a', { text: `Open in ${vault.name}`, href: '#' }).addEventListener('click', (event) => {
+				event.preventDefault();
+				this.plugin.open(vault, path);
+			});
+		});
+		new Notice(message, 10000);
+	}
+
 	private async submit(): Promise<void> {
 		if (this.busy) return;
 		this.busy = true;
@@ -110,9 +123,8 @@ export class CreateModal extends Modal {
 			const { path, warnings } = this.type
 				? await createTypedNote(vault.path, this.type, this.folder, this.title, this.values, this.content)
 				: { path: await createNote(vault.path, this.folder, this.title, this.content), warnings: [] };
-			new Notice([`Created ${path} in ${vault.name}`, ...warnings].join('\n'), warnings.length ? 10000 : undefined);
 			this.close();
-			if (this.plugin.settings.openAfterCreate) this.plugin.open(vault, path);
+			this.announce(vault, path, warnings);
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 		} finally {
