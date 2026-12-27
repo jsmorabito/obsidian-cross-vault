@@ -1,0 +1,10 @@
+{
+  "id": "cross-vault",
+  "name": "Cross Vault",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Search notes in your other vaults and create new ones there, without leaving this vault.",
+  "author": "John Morabito",
+  "authorUrl": "https://github.com/jsmorabito",
+  "isDesktopOnly": true
+}
