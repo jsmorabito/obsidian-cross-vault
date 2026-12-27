@@ -30,14 +30,7 @@ It makes no network requests. Under the plugin's settings you can leave vaults o
 
 ## Installation
 
-The plugin has no release yet, so build it from source:
-
-```bash
-npm ci
-npm run build
-```
-
-Copy `main.js` and `manifest.json` into `<Vault>/.obsidian/plugins/cross-vault/`, reload Obsidian, and enable **Cross Vault** under Settings → Community plugins.
+Download `main.js` and `manifest.json` from the [latest release](https://github.com/jsmorabito/obsidian-cross-vault/releases/latest) into `<Vault>/.obsidian/plugins/cross-vault/`, reload Obsidian, and enable **Cross Vault** under Settings → Community plugins.
 
 ## Development
 
