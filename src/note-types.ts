@@ -3,7 +3,7 @@
 // edits stay inside the frontmatter and quote values, and dates are local.
 import { readFile, realpath } from 'fs/promises';
 import { join } from 'path';
-import { createNote, isInside, sanitizeTitle } from './create';
+import { configFolder, createNote, isInside, sanitizeTitle } from './create';
 import { setList, setText } from './frontmatter';
 
 export interface NoteField {
@@ -42,7 +42,7 @@ function parseFields(stored: unknown): NoteField[] {
 export async function loadNoteTypes(vaultPath: string): Promise<NoteType[]> {
 	let stored: StoredType[];
 	try {
-		const file = join(vaultPath, '.obsidian', 'plugins', 'filtered-file-commands', 'data.json');
+		const file = join(await configFolder(vaultPath), 'plugins', 'filtered-file-commands', 'data.json');
 		const data = JSON.parse(await readFile(file, 'utf8')) as { noteTypes?: StoredType[] };
 		stored = Array.isArray(data.noteTypes) ? data.noteTypes : [];
 	} catch {

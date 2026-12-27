@@ -57,7 +57,7 @@ export default class CrossVaultPlugin extends Plugin {
 	private requireVaults(): [VaultInfo, ...VaultInfo[]] | null {
 		const [first, ...rest] = this.vaults();
 		if (first) return [first, ...rest];
-		new Notice('No other vaults found. Check the Cross Vault settings.');
+		new Notice('No other vaults found. Check this plugin\'s settings.');
 		return null;
 	}
 }

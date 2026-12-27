@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createNote, defaultNoteFolder, sanitizeTitle } from '../src/create';
+import { configFolder, createNote, defaultNoteFolder, sanitizeTitle } from '../src/create';
 import { NoteIndex, parseAliases, searchNotes } from '../src/search';
 import { openUri, parseVaultList } from '../src/vaults';
 
@@ -60,6 +60,12 @@ describe('create', () => {
 		await expect(createNote(vault.path, 'link', 'a', '')).rejects.toThrow('outside');
 		await expect(createNote(vault.path, 'link/deeper', 'a', '')).rejects.toThrow('outside');
 		expect(sanitizeTitle('../..')).not.toContain('/');
+	});
+	it('finds a renamed config folder', async () => {
+		expect(await configFolder(vault.path)).toBe(join(vault.path, '.obsidian'));
+		await mkdir(join(vault.path, '.config'));
+		await writeFile(join(vault.path, '.config', 'app.json'), '{}');
+		expect(await configFolder(vault.path)).toBe(join(vault.path, '.config'));
 	});
 	it("uses the vault's new note folder", async () => {
 		expect(await defaultNoteFolder(vault.path)).toBe('');

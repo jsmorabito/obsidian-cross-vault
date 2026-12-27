@@ -1,14 +1,35 @@
-import { mkdir, readFile, realpath, writeFile } from 'fs/promises';
+import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'fs/promises';
 import { dirname, join, relative, resolve, isAbsolute, sep } from 'path';
 
 export function sanitizeTitle(title: string): string {
 	return title.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').trim();
 }
 
+/**
+ * The vault's config folder. It can be renamed per vault and Obsidian doesn't
+ * record the name on disk, so pick the dot folder whose settings changed last.
+ */
+export async function configFolder(vaultPath: string): Promise<string> {
+	let best = '.obsidian';
+	let newest = 0;
+	const entries = await readdir(vaultPath, { withFileTypes: true }).catch(() => []);
+	for (const entry of entries) {
+		if (!entry.isDirectory() || !entry.name.startsWith('.')) continue;
+		for (const file of ['app.json', 'workspace.json']) {
+			const changed = await stat(join(vaultPath, entry.name, file)).then((info) => info.mtimeMs, () => 0);
+			if (changed > newest) {
+				newest = changed;
+				best = entry.name;
+			}
+		}
+	}
+	return join(vaultPath, best);
+}
+
 /** The target vault's "Default location for new notes", when it is a fixed folder. */
 export async function defaultNoteFolder(vaultPath: string): Promise<string> {
 	try {
-		const config = JSON.parse(await readFile(join(vaultPath, '.obsidian', 'app.json'), 'utf8')) as {
+		const config = JSON.parse(await readFile(join(await configFolder(vaultPath), 'app.json'), 'utf8')) as {
 			newFileLocation?: string;
 			newFileFolderPath?: string;
 		};
