@@ -5,9 +5,17 @@ import { IndexedNote, SearchResult, searchNotes } from '../search';
 export class SearchModal extends SuggestModal<SearchResult> {
 	private notes: Promise<IndexedNote[]>;
 
-	constructor(app: App, private plugin: CrossVaultPlugin) {
+	/** `insert` puts a link in the editor; on its own, search offers it with Shift+Enter. */
+	constructor(app: App, private plugin: CrossVaultPlugin, private insert: ((note: IndexedNote) => void) | null, private insertOnly = false) {
 		super(app);
-		this.setPlaceholder('Search other vaults...');
+		this.setPlaceholder(insertOnly ? 'Link to a note in another vault...' : 'Search other vaults...');
+		if (insert && !insertOnly) {
+			this.scope.register(['Shift'], 'Enter', (event) => {
+				this.selectActiveSuggestion(event);
+				return false;
+			});
+			this.setInstructions([{ command: '↵', purpose: 'to open' }, { command: 'shift ↵', purpose: 'to insert a link' }]);
+		}
 		this.emptyStateText = 'No matching notes.';
 		this.notes = plugin.index.refresh(plugin.vaults()).then(({ notes, failed }) => {
 			if (failed.length) new Notice(`Couldn't read: ${failed.map((vault) => vault.name).join(', ')}`);
@@ -27,7 +35,8 @@ export class SearchModal extends SuggestModal<SearchResult> {
 		el.createDiv({ cls: 'suggestion-aux' }).createSpan({ cls: 'suggestion-flair', text: note.vault.name });
 	}
 
-	onChooseSuggestion({ note }: SearchResult): void {
-		this.plugin.open(note.vault, note.path);
+	onChooseSuggestion({ note }: SearchResult, event: MouseEvent | KeyboardEvent): void {
+		if (this.insert && (this.insertOnly || event.shiftKey)) this.insert(note);
+		else this.plugin.open(note.vault, note.path);
 	}
 }

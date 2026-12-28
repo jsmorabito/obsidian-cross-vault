@@ -10,8 +10,16 @@ Run **Search other vaults** to search titles, aliases, paths and note contents. 
 **Create note in another vault**
 Run **Create note in another vault**, then pick the vault, title and folder. The folder starts at that vault's default location for new notes. An existing note is never overwritten. A notice gives you a link to the new note, and you stay in your current vault until you click it.
 
+**Link to a note in another vault**
+Run **Insert link to a note in another vault**, or press Shift+Enter on a search result, to put an `obsidian://` link at the cursor. The link names the vault by its folder, so it works on any device where the folder has that name.
+
 **Move a file to another vault**
-With a file open, run **Move current file to another vault**, then pick the vault and folder. The original is removed only after the copy is confirmed, following your *Deleted files* setting. An existing file is never overwritten. Only that one file moves: links to it in this vault stop working, and files it embeds stay behind. The dialog tells you how many of each there are.
+With a file open, run **Move current file to another vault**, then pick the vault and folder. The original is removed only after the copy is confirmed, following your *Deleted files* setting. An existing file is never overwritten.
+
+- **Move attachments** (on by default) takes a note's images, PDFs and other attachments to the other vault's attachment folder and updates the note's links. Attachments used by other files here are copied but not removed. Attachments referenced only in HTML tags are not detected.
+- **Leave a link behind** replaces the note with a link to its new place, so links to it in this vault still lead there, though links to its headings or blocks stop working. Without it, all links to the note stop working.
+
+Notes that the moved note links to stay where they are.
 
 **Typed notes**
 If the other vault uses [Note Types](https://github.com/jsmorabito/obsidian-note-types), pick one of its types to use its template, save folder and fields.

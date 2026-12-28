@@ -1,6 +1,6 @@
 {
   "name": "cross-vault",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Search and create notes across Obsidian vaults.",
   "main": "main.js",
   "scripts": {

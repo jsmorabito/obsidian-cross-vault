@@ -38,6 +38,13 @@ export async function defaultNoteFolder(files: Files, vaultPath: string): Promis
 	}
 }
 
+/** A folder path's parts. Hidden folders and ".." are refused. */
+export function sanitizeFolder(folder: string): string[] {
+	const parts = folder.split(/[\\/]/).map((part) => part.trim()).filter(Boolean);
+	if (parts.some((part) => part.startsWith('.'))) throw new Error('The folder name can\'t start with a dot.');
+	return parts;
+}
+
 /** Creates a note and returns its path inside the vault. Never overwrites. */
 export async function createNote(files: Files, vaultPath: string, folder: string, title: string, content: string): Promise<string> {
 	const name = sanitizeTitle(title);
@@ -53,8 +60,7 @@ export async function placeFile(
 	fileName: string,
 	write: (fullPath: string) => Promise<void>,
 ): Promise<string> {
-	const parts = folder.split(/[\\/]/).map((part) => part.trim()).filter(Boolean);
-	if (parts.some((part) => part.startsWith('.'))) throw new Error('The folder name can\'t start with a dot.');
+	const parts = sanitizeFolder(folder);
 	const path = joinPath(...parts, fileName);
 
 	// Checked before creating folders, so a link can't lead us outside the vault.

@@ -1,7 +1,8 @@
-import { FileSystemAdapter, MarkdownView, Notice, Platform, Plugin } from 'obsidian';
+import { Editor, FileSystemAdapter, MarkdownView, Notice, Platform, Plugin } from 'obsidian';
 import { Files, isExcluded, openUri, setExcluded, VaultInfo } from './files';
 import { CapacitorFilesystem, capacitorFiles, mobileVaults } from './mobile';
-import { NoteIndex } from './search';
+import { crossVaultLink, titleOf, vaultKey } from './links';
+import { IndexedNote, NoteIndex } from './search';
 import { CrossVaultSettings, CrossVaultSettingTab, DEFAULT_SETTINGS } from './settings';
 import { CreateModal } from './ui/create-modal';
 import { MoveModal } from './ui/move-modal';
@@ -36,7 +37,17 @@ export default class CrossVaultPlugin extends Plugin {
 			id: 'search',
 			name: 'Search other vaults',
 			callback: () => void this.requireVaults().then((vaults) => {
-				if (vaults) new SearchModal(this.app, this).open();
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				// Reading view has an editor too, but nobody expects it to change.
+				const editor = view?.getMode() === 'source' ? view.editor : null;
+				if (vaults) new SearchModal(this.app, this, editor ? this.inserter(editor) : null).open();
+			}),
+		});
+		this.addCommand({
+			id: 'insert-link',
+			name: 'Insert link to a note in another vault',
+			editorCallback: (editor) => void this.requireVaults().then((vaults) => {
+				if (vaults) new SearchModal(this.app, this, this.inserter(editor), true).open();
 			}),
 		});
 		this.addCommand({
@@ -63,6 +74,15 @@ export default class CrossVaultPlugin extends Plugin {
 				return true;
 			},
 		});
+	}
+
+	/** A link to a file in another vault, usable from this one. */
+	linkTo(vault: VaultInfo, path: string): string {
+		return crossVaultLink(vaultKey(vault, this.known, this.app.vault.getName()), path, titleOf(path));
+	}
+
+	private inserter(editor: Editor): (note: IndexedNote) => void {
+		return (note) => editor.replaceSelection(this.linkTo(note.vault, note.path));
 	}
 
 	private createBackend(): Backend | null {
