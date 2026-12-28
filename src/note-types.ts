@@ -1,9 +1,8 @@
 // Reads another vault's Note Types settings and builds a note the way Note Types
 // does (`createNote` in obsidian-objects/src/main.ts). Unlike it, frontmatter
 // edits stay inside the frontmatter and quote values, and dates are local.
-import { readFile, realpath } from 'fs/promises';
-import { join } from 'path';
-import { configFolder, createNote, isInside, sanitizeTitle } from './create';
+import { configFolder, createNote, sanitizeTitle } from './create';
+import { Files, joinPath } from './files';
 import { setList, setText } from './frontmatter';
 
 export interface NoteField {
@@ -39,11 +38,11 @@ function parseFields(stored: unknown): NoteField[] {
 }
 
 /** The vault's note types, or an empty list when it doesn't use Note Types. */
-export async function loadNoteTypes(vaultPath: string): Promise<NoteType[]> {
+export async function loadNoteTypes(files: Files, vaultPath: string): Promise<NoteType[]> {
 	let stored: StoredType[];
 	try {
-		const file = join(await configFolder(vaultPath), 'plugins', 'filtered-file-commands', 'data.json');
-		const data = JSON.parse(await readFile(file, 'utf8')) as { noteTypes?: StoredType[] };
+		const file = joinPath(await configFolder(files, vaultPath), 'plugins', 'filtered-file-commands', 'data.json');
+		const data = JSON.parse(await files.read(file)) as { noteTypes?: StoredType[] };
 		stored = Array.isArray(data.noteTypes) ? data.noteTypes : [];
 	} catch {
 		return [];
@@ -96,17 +95,19 @@ export function buildContent(
 }
 
 /** The template's text, or null when it is missing or points outside the vault. */
-async function readTemplate(vaultPath: string, templatePath: string): Promise<string | null> {
+async function readTemplate(files: Files, vaultPath: string, templatePath: string): Promise<string | null> {
+	if (templatePath.split(/[\\/]/).includes('..')) return null;
 	try {
-		const root = await realpath(vaultPath);
-		const file = await realpath(join(root, templatePath));
-		return isInside(root, file) ? await readFile(file, 'utf8') : null;
+		const file = joinPath(vaultPath, templatePath);
+		await files.assertInside(vaultPath, file);
+		return await files.read(file);
 	} catch {
 		return null;
 	}
 }
 
 export async function createTypedNote(
+	files: Files,
 	vaultPath: string,
 	type: NoteType,
 	folder: string,
@@ -118,11 +119,11 @@ export async function createTypedNote(
 	const warnings: string[] = [];
 	let template = '';
 	if (type.templatePath) {
-		const text = await readTemplate(vaultPath, type.templatePath);
+		const text = await readTemplate(files, vaultPath, type.templatePath);
 		if (text === null) warnings.push(`Template not found: ${type.templatePath}`);
 		else template = text;
 	}
 	const content = buildContent(template, title, type.fields, values, description);
 	if (content.includes('<%')) warnings.push('The note still has Templater commands that did not run.');
-	return { path: await createNote(vaultPath, folder, title, content), warnings };
+	return { path: await createNote(files, vaultPath, folder, title, content), warnings };
 }

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { parse } from 'yaml';
+import { nodeFiles } from '../src/desktop';
 import { sanitizeTitle } from '../src/create';
 import { setList, setText } from '../src/frontmatter';
 import { buildContent, loadNoteTypes } from '../src/note-types';
@@ -62,7 +63,7 @@ describe('other fixes', () => {
 			{ id: '1', name: 'A', fields: {} },
 			{ id: '2', name: 'B', fields: [null, { key: 'k' }] },
 		] }));
-		expect((await loadNoteTypes(root)).map((type) => type.fields.length)).toEqual([0, 1]);
+		expect((await loadNoteTypes(nodeFiles, root)).map((type) => type.fields.length)).toEqual([0, 1]);
 		await rm(root, { recursive: true, force: true });
 	});
 

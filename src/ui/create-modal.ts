@@ -2,7 +2,8 @@ import { App, Modal, Notice, Setting, TextComponent } from 'obsidian';
 import type CrossVaultPlugin from '../main';
 import { createNote, defaultNoteFolder } from '../create';
 import { createTypedNote, loadNoteTypes, NoteType } from '../note-types';
-import type { VaultInfo } from '../vaults';
+import type { VaultInfo } from '../files';
+import { announce } from './created-notice';
 
 export class CreateModal extends Modal {
 	private vault: VaultInfo;
@@ -66,7 +67,7 @@ export class CreateModal extends Modal {
 	private async loadVault(): Promise<void> {
 		const vault = this.vault;
 		this.showTypes([]);
-		const [folder, types] = await Promise.all([defaultNoteFolder(vault.path), loadNoteTypes(vault.path)]);
+		const [folder, types] = await Promise.all([defaultNoteFolder(this.plugin.files, vault.path), loadNoteTypes(this.plugin.files, vault.path)]);
 		if (vault !== this.vault) return;
 		this.defaultFolder = folder;
 		this.showTypes(types);
@@ -101,19 +102,6 @@ export class CreateModal extends Modal {
 		}
 	}
 
-	/** Says where the note went and offers to open it; creating never switches vaults by itself. */
-	private announce(vault: VaultInfo, path: string, warnings: string[]): void {
-		const message = createFragment((fragment) => {
-			fragment.createDiv({ text: `Created ${path} in ${vault.name}` });
-			for (const warning of warnings) fragment.createDiv({ text: warning });
-			fragment.createEl('a', { text: `Open in ${vault.name}`, href: '#' }).addEventListener('click', (event) => {
-				event.preventDefault();
-				this.plugin.open(vault, path);
-			});
-		});
-		new Notice(message, 10000);
-	}
-
 	private async submit(): Promise<void> {
 		if (this.busy) return;
 		this.busy = true;
@@ -121,10 +109,10 @@ export class CreateModal extends Modal {
 			await this.loading;
 			const vault = this.vault;
 			const { path, warnings } = this.type
-				? await createTypedNote(vault.path, this.type, this.folder, this.title, this.values, this.content)
-				: { path: await createNote(vault.path, this.folder, this.title, this.content), warnings: [] };
+				? await createTypedNote(this.plugin.files, vault.path, this.type, this.folder, this.title, this.values, this.content)
+				: { path: await createNote(this.plugin.files, vault.path, this.folder, this.title, this.content), warnings: [] };
 			this.close();
-			this.announce(vault, path, warnings);
+			announce(this.plugin, vault, path, 'Created', warnings);
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 		} finally {

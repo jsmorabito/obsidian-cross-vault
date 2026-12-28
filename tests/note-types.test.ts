@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { nodeFiles } from '../src/desktop';
 import { buildContent, createTypedNote, loadNoteTypes, NoteField } from '../src/note-types';
 
 let root: string;
@@ -22,8 +23,8 @@ describe('note types', () => {
 			{ id: '2', name: 'Root', saveLocation: 'vault', saveFolder: 'Old' },
 			{ id: '3', name: 'Current', saveLocation: 'current' },
 		]);
-		expect((await loadNoteTypes(root)).map((type) => type.folder)).toEqual(['Tasks', '', '']);
-		expect(await loadNoteTypes(join(root, 'missing'))).toEqual([]);
+		expect((await loadNoteTypes(nodeFiles, root)).map((type) => type.folder)).toEqual(['Tasks', '', '']);
+		expect(await loadNoteTypes(nodeFiles, join(root, 'missing'))).toEqual([]);
 	});
 
 	it('fills placeholders, fields and the description', () => {
@@ -45,12 +46,12 @@ describe('note types', () => {
 	it('creates from a template and warns about what it could not do', async () => {
 		await writeFile(join(root, 'T.md'), '# {{title}}\n<% tp.date.now() %>');
 		const type = { id: '1', name: 'X', templatePath: 'T.md', folder: 'In', fields: [] };
-		const made = await createTypedNote(root, type, 'In', 'Hello', {}, '');
+		const made = await createTypedNote(nodeFiles, root, type, 'In', 'Hello', {}, '');
 		expect(made.path).toBe('In/Hello.md');
 		expect(made.warnings).toEqual(['The note still has Templater commands that did not run.']);
 		expect(await readFile(join(root, made.path), 'utf8')).toContain('# Hello');
 
-		const outside = await createTypedNote(root, { ...type, templatePath: '../nope.md' }, '', 'Other', {}, '');
+		const outside = await createTypedNote(nodeFiles, root, { ...type, templatePath: '../nope.md' }, '', 'Other', {}, '');
 		expect(outside.warnings).toEqual(['Template not found: ../nope.md']);
 	});
 });

@@ -1,10 +1,6 @@
 import { join, resolve, basename, dirname } from 'path';
 
-export interface VaultInfo {
-	id: string;
-	name: string;
-	path: string;
-}
+import type { VaultInfo } from './files';
 
 /** Where the desktop app keeps its list of known vaults. */
 export function vaultListPath(platform: string, env: Record<string, string | undefined>, home: string): string {
@@ -27,8 +23,4 @@ export function parseVaultList(json: string, currentPath: string): VaultInfo[] {
 	for (const vault of repeated(vaults)) vault.name = `${vault.name} (${basename(dirname(vault.path))})`;
 	for (const vault of repeated(vaults)) vault.name = vault.path;
 	return vaults.sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export function openUri(vaultId: string, file: string): string {
-	return `obsidian://open?vault=${encodeURIComponent(vaultId)}&file=${encodeURIComponent(file)}`;
 }

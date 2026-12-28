@@ -1,6 +1,4 @@
-import { readdir, readFile, stat } from 'fs/promises';
-import { join } from 'path';
-import type { VaultInfo } from './vaults';
+import { Files, joinPath, VaultInfo } from './files';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 const BATCH = 32;
@@ -34,21 +32,23 @@ export function parseAliases(text: string): string[] {
 	return items.map((item) => item.trim().replace(/^(["'])(.*)\1$/, '$2')).filter(Boolean);
 }
 
-/** Markdown files under `root`, skipping dot folders, node_modules and symlinks. */
-export async function listMarkdownFiles(root: string, dir = ''): Promise<string[]> {
-	const entries = await readdir(join(root, dir), { withFileTypes: true });
+/** Markdown files under `root`, skipping dot folders, node_modules and links. */
+export async function listMarkdownFiles(fs: Files, root: string, dir = ''): Promise<string[]> {
+	const entries = await fs.list(joinPath(root, dir));
 	const files: string[] = [];
 	for (const entry of entries) {
 		if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
 		const path = dir ? `${dir}/${entry.name}` : entry.name;
-		if (entry.isDirectory()) files.push(...(await listMarkdownFiles(root, path).catch(() => [])));
-		else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) files.push(path);
+		if (entry.isDirectory) files.push(...(await listMarkdownFiles(fs, root, path).catch(() => [])));
+		else if (entry.name.toLowerCase().endsWith('.md')) files.push(path);
 	}
 	return files;
 }
 
 export class NoteIndex {
 	private cache = new Map<string, IndexedNote>();
+
+	constructor(private fs: Files) {}
 
 	/** Re-reads only the files that changed since the last refresh. */
 	async refresh(vaults: VaultInfo[]): Promise<{ notes: IndexedNote[]; failed: VaultInfo[] }> {
@@ -57,29 +57,29 @@ export class NoteIndex {
 		for (const vault of vaults) {
 			let files: string[];
 			try {
-				files = await listMarkdownFiles(vault.path);
+				files = await listMarkdownFiles(this.fs, vault.path);
 			} catch {
 				failed.push(vault);
 				continue;
 			}
 			for (let i = 0; i < files.length; i += BATCH) {
 				await Promise.all(files.slice(i, i + BATCH).map(async (path) => {
-					const full = join(vault.path, path);
+					const full = joinPath(vault.path, path);
 					try {
-						const info = await stat(full);
+						const info = await this.fs.stat(full);
 						const cached = this.cache.get(full);
-						if (cached?.mtime === info.mtimeMs) {
+						if (cached?.mtime === info.mtime) {
 							next.set(full, cached);
 							return;
 						}
-						const text = info.size <= MAX_CONTENT_BYTES ? await readFile(full, 'utf8') : '';
+						const text = info.size <= MAX_CONTENT_BYTES ? await this.fs.read(full) : '';
 						next.set(full, {
 							vault,
 							path,
 							title: path.slice(path.lastIndexOf('/') + 1, -3),
 							aliases: parseAliases(text),
 							content: text,
-							mtime: info.mtimeMs,
+							mtime: info.mtime,
 						});
 					} catch {
 						// The file vanished or can't be read; leave it out.
